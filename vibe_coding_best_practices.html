@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Coding 最佳实践 — 团队工程化落地指南</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 32px -4px rgba(15, 23, 42, 0.1);
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --sidebar-w: 272px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      padding: 24px 20px 18px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .sidebar-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .nav-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      list-style: none;
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      padding: 10px 10px 4px;
+      text-transform: uppercase;
+    }
+
+    .nav-item a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .nav-item a:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-item a.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 18px;
+    }
+
+    .nav-item a.active .nav-num {
+      color: var(--brand);
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--text-primary);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background: #1e293b;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .shortcut-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--text-secondary);
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 36px 40px 80px;
+      max-width: calc(1080px + var(--sidebar-w));
+    }
+
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Slide / Section Card */
+    .slide {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 40px 44px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .slide-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slide h1 {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .slide h2 {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .slide h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      max-width: 780px;
+    }
+
+    /* Hero Slide */
+    .slide-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #172554 100%);
+      color: #ffffff;
+      border: none;
+      padding: 54px 48px;
+    }
+
+    .slide-hero .section-tag {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+
+    .slide-hero .slide-index {
+      color: #94a3b8;
+    }
+
+    .slide-hero h1 {
+      color: #ffffff;
+      font-size: 42px;
+    }
+
+    .slide-hero .lead {
+      color: #cbd5e1;
+      font-size: 17.5px;
+      margin-bottom: 32px;
+    }
+
+    .hero-pillars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .hero-pillar {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .hero-pillar-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #60a5fa;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hero-pillar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .hero-pillar-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-left: 4px solid var(--brand);
+      background: var(--brand-soft);
+      color: var(--text-primary);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .callout.amber {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout.rose {
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .callout p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin: 18px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card-white {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card-danger {
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card-success {
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .pill-blue { background: var(--brand-soft); color: var(--brand); }
+    .pill-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-rose { background: var(--rose-soft); color: var(--rose); }
+
+    /* Lists */
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+    }
+
+    .clean-list.danger li::before { background: var(--rose); }
+    .clean-list.success li::before { background: var(--emerald); }
+    .clean-list.amber li::before { background: var(--amber); }
+
+    .clean-list li strong {
+      color: var(--text-primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 18px 0;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--bg-subtle);
+    }
+
+    th {
+      padding: 12px 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 16px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    td strong {
+      color: var(--text-primary);
+    }
+
+    /* Code Block */
+    .code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius-md);
+      margin: 16px 0;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .code-block pre {
+      padding: 16px;
+      overflow-x: auto;
+      line-height: 1.65;
+    }
+
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--bg-subtle);
+      color: #be123c;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Flow Diagram */
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .flow-step {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      position: relative;
+      text-align: center;
+    }
+
+    .flow-step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .flow-step-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .flow-step-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Metric Bar */
+    .metric-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .metric-item {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+    }
+
+    .metric-bar-bg {
+      height: 8px;
+      background: var(--border-light);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--brand), var(--indigo));
+    }
+
+    .metric-bar-fill.emerald {
+      background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    /* Interactive Checklist */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .checklist-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .check-item input {
+      margin-top: 4px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item.checked span {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Safety Rope Banner */
+    .rope-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 22px 0;
+    }
+
+    .rope-card {
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 20px 18px;
+      text-align: left;
+    }
+
+    .rope-label {
+      font-size: 12px;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .rope-main {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .rope-sub {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    /* Presentation Mode */
+    body.presentation-mode {
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    body.presentation-mode .sidebar,
+    body.presentation-mode .mobile-bar {
+      display: none !important;
+    }
+
+    body.presentation-mode .main-content {
+      margin-left: 0;
+      max-width: 100%;
+      width: 100vw;
+      height: 100vh;
+      padding: 28px 40px 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.presentation-mode .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      max-height: calc(100vh - 112px);
+      overflow-y: auto;
+      margin-bottom: 0;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      animation: slideFade 0.22s ease;
+    }
+
+    body.presentation-mode .slide.active-slide {
+      display: block;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .deck-controls {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      align-items: center;
+      gap: 12px;
+      z-index: 60;
+      color: #e2e8f0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    body.presentation-mode .deck-controls {
+      display: flex;
+    }
+
+    .deck-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .deck-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .deck-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .deck-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #93c5fd;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .deck-progress {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 70;
+    }
+
+    body.presentation-mode .deck-progress {
+      display: block;
+    }
+
+    .deck-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #818cf8);
+      transition: width 0.25s ease;
+    }
+
+    /* Case Study Slide Styling */
+    .slide-case {
+      border-top: 4px solid var(--indigo);
+      background: linear-gradient(180deg, #fafbff 0%, #ffffff 120px);
+    }
+
+    .section-tag.case {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .case-context {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-light);
+    }
+
+    .case-context strong {
+      color: var(--text-primary);
+    }
+
+    .case-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .case-metric-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .case-metric-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--emerald);
+      line-height: 1.25;
+    }
+
+    .case-metric-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-content {
+        margin-left: 0;
+        padding: 20px 18px 60px;
+      }
+      .mobile-bar {
+        display: flex;
+      }
+      .slide {
+        padding: 26px 22px;
+      }
+      .hero-pillars,
+      .grid-5,
+      .flow-steps,
+      .rope-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-2,
+      .grid-3,
+      .checklist-grid,
+      .case-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .sidebar, .mobile-bar, .deck-controls, .deck-progress, .copy-btn {
+        display: none !important;
+      }
+      .main-content {
+        margin-left: 0;
+        padding: 0;
+        max-width: 100%;
+      }
+      .slide {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Presentation Progress Bar -->
+  <div class="deck-progress">
+    <div class="deck-progress-fill" id="deckProgressFill" style="width: 6.25%;"></div>
+  </div>
+
+  <!-- Mobile Header -->
+  <div class="mobile-bar">
+    <button class="deck-btn" style="background:#0f172a;" onclick="toggleMobileNav()">☰ 目录</button>
+    <strong style="font-size:14px;">Vibe Coding 最佳实践</strong>
+    <button class="deck-btn" style="background:#2563eb;" onclick="enterPresentation(0)">📺 演示</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">团队分享</div>
+        <div class="sidebar-title">Vibe Coding 最佳实践</div>
+        <div class="sidebar-subtitle">从“盲目生成”到“工程化 AI 协作”</div>
+      </div>
+
+      <ul class="nav-list" id="navList">
+        <li class="nav-group-label">一、认知重塑</li>
+        <li class="nav-item"><a href="#slide-1" class="active"><span class="nav-num">01</span>主题概览</a></li>
+        <li class="nav-item"><a href="#slide-2"><span class="nav-num">02</span>重新定义 Vibe Coding</a></li>
+        <li class="nav-item"><a href="#slide-3"><span class="nav-num">03</span>工程师的五大核心杠杆</a></li>
+        <li class="nav-item"><a href="#slide-4"><span class="nav-num">04</span>案例：退款接口语义陷阱</a></li>
+
+        <li class="nav-group-label">二、工程协作流</li>
+        <li class="nav-item"><a href="#slide-5"><span class="nav-num">05</span>文档先行与蓝图沉淀</a></li>
+        <li class="nav-item"><a href="#slide-6"><span class="nav-num">06</span>小步闭环与任务边界</a></li>
+        <li class="nav-item"><a href="#slide-7"><span class="nav-num">07</span>Git 安全绳与变更控制</a></li>
+        <li class="nav-item"><a href="#slide-8"><span class="nav-num">08</span>案例：支付模块小步交付</a></li>
+
+        <li class="nav-group-label">三、安全与稳定性</li>
+        <li class="nav-item"><a href="#slide-9"><span class="nav-num">09</span>数据隔离、备份与高危管控</a></li>
+        <li class="nav-item"><a href="#slide-10"><span class="nav-num">10</span>环境差异与代码安全合规</a></li>
+        <li class="nav-item"><a href="#slide-11"><span class="nav-num">11</span>审查机制与线上故障兜底</a></li>
+        <li class="nav-item"><a href="#slide-12"><span class="nav-num">12</span>案例：发版准事故复盘</a></li>
+
+        <li class="nav-group-label">四、成本与落地</li>
+        <li class="nav-item"><a href="#slide-13"><span class="nav-num">13</span>Token 成本优化五大策略</a></li>
+        <li class="nav-item"><a href="#slide-14"><span class="nav-num">14</span>任务 ROI：何时不该用 AI</a></li>
+        <li class="nav-item"><a href="#slide-15"><span class="nav-num">15</span>案例：订单重构降本 86%</a></li>
+        <li class="nav-item"><a href="#slide-16"><span class="nav-num">16</span>团队落地 Checklist 与总结</a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <button class="btn-primary" onclick="enterPresentation()">
+          <span>📺</span> 进入幻灯片演示模式
+        </button>
+        <div class="shortcut-hint">
+          快捷键：<kbd>P</kbd> 切换演示 · <kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>Esc</kbd> 退出
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+
+      <!-- SLIDE 1: Hero -->
+      <section class="slide slide-hero active-slide" id="slide-1">
+        <div class="slide-meta">
+          <span class="section-tag">TEAM TECH SHARING · ENGINEERING PLAYBOOK</span>
+          <span class="slide-index">01 / 16</span>
+        </div>
+        <h1>Vibe Coding 最佳实践</h1>
+        <p class="lead">
+          AI 写代码很快，但写得快不代表工程质量高；本地能跑，不代表线上能跑；代码能恢复，不代表数据能恢复。
+        </p>
+
+        <div class="hero-pillars">
+          <div class="hero-pillar">
+            <div class="hero-pillar-num">PART 01</div>
+            <div class="hero-pillar-title">认知与角色升级</div>
+            <div class="hero-pillar-desc">从“防守型心态”转向“驱动型工程杠杆”，明确人的核心价值</div>
+          </div>
+          <div class="hero-pillar">
+            <div class="hero-pillar-num">PART 02</div>
+            <div class="hero-pillar-title">研发工作流规范</div>
+            <div class="hero-pillar-desc">文档先行、小步闭环、负向约束与 Git 安全绳</div>
+          </div>
+          <div class="hero-pillar">
+            <div class="hero-pillar-num">PART 03</div>
+            <div class="hero-pillar-title">数据与线上防线</div>
+            <div class="hero-pillar-desc">代码数据分离、环境核对、合规红线与故障兜底</div>
+          </div>
+          <div class="hero-pillar">
+            <div class="hero-pillar-num">PART 04</div>
+            <div class="hero-pillar-title">Token 降本增效</div>
+            <div class="hero-pillar-desc">模型路由、上下文裁剪、缓存复用与任务 ROI 评估</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: Redefining Vibe Coding -->
+      <section class="slide" id="slide-2">
+        <div class="slide-meta">
+          <span class="section-tag">01 · 认知重塑</span>
+          <span class="slide-index">02 / 16</span>
+        </div>
+        <h2>重新定义 Vibe Coding：生产环境绝不能“盲目 Accept”</h2>
+        <p class="lead">
+          Andrej Karpathy 最初提出的 Vibe Coding 强调“完全放手、不看代码、直接 Accept”。这种方式适合快速验证 Demo，但在严肃的生产研发中，团队需要的是<strong>受控的 AI 工程化协作</strong>。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>维度</th>
+                <th>原始 Vibe Coding（Demo 玩具）</th>
+                <th>工程化 AI 协作（团队最佳实践）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>代码生成</strong></td>
+                <td>AI 一次性大块生成</td>
+                <td>AI 按模块与规格文档小步生成</td>
+              </tr>
+              <tr>
+                <td><strong>代码审查</strong></td>
+                <td>不看实现，直接 Accept</td>
+                <td>逐项核对 Diff，重点审查业务语义与安全边界</td>
+              </tr>
+              <tr>
+                <td><strong>报错处理</strong></td>
+                <td>直接把报错原封不动贴给 AI 盲修</td>
+                <td>先看日志定位根因，再决定自己修还是给足上下文让 AI 修</td>
+              </tr>
+              <tr>
+                <td><strong>责任归属</strong></td>
+                <td>“这是 AI 写的”，无人兜底</td>
+                <td><strong>谁 Accept，谁对代码完全负责</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout amber">
+          <div class="callout-title">💡 核心共识</div>
+          <p>
+            Vibe Coding 真正难的地方，从来不是把需求丢给 AI 等结果，而是<strong>知道什么时候让 AI 干、怎么让 AI 干、干错了怎么安全退回来</strong>。
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: Five Core Levers -->
+      <section class="slide" id="slide-3">
+        <div class="slide-meta">
+          <span class="section-tag">01 · 认知重塑</span>
+          <span class="slide-index">03 / 16</span>
+        </div>
+        <h2>基模越来越强，工程师的五大核心杠杆在哪？</h2>
+        <p class="lead">
+          今天的主流模型已经能写出带完整异常处理、权限校验和复杂状态机的代码。我们的重心不再是寻找“AI 做不了什么”（防守型，越守越窄），而是掌控<strong>“AI 做什么都需要人先做对什么”</strong>（驱动型，越用越强）。
+        </p>
+
+        <div class="grid-5">
+          <div class="card">
+            <span class="pill pill-blue">杠杆 01</span>
+            <h3 style="margin-top:8px;">问题定义</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">
+              把“加个退款功能”拆解为可执行规格：部分退款、优惠券互斥、防套利策略、多次退款幂等、超时关闭。
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-blue">杠杆 02</span>
+            <h3 style="margin-top:8px;">上下文构建</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">
+              知道给什么（业务规则、表结构、接口契约）、不给什么（排除无关噪音）、按先背景后需求组织。
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-emerald">杠杆 03</span>
+            <h3 style="margin-top:8px;">结果验证</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">
+              识别<strong>“合理但错误”</strong>的代码（跑得通但退错账户、角色错、精度丢两位小数），严守业务语义。
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-amber">杠杆 04</span>
+            <h3 style="margin-top:8px;">技术决策</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">
+              AI 给通用方案对比，人结合团队现状、业务阶段与历史事故教训决定选型与架构取舍，确保技术方案符合业务需求。很多时候 AI 给出的方案是不能完全套用的，不全面，不合理的。
+            </p>
+          </div>
+          <div class="card">
+            <span class="pill pill-rose">杠杆 05</span>
+            <h3 style="margin-top:8px;">成本控制</h3>
+            <p style="font-size:13px;color:var(--text-secondary);">
+              统筹模型分层路由、上下文精简、模板复用与人效 ROI，避免“省了手写却亏了 Token 与时间”。
+            </p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">🎯 一句话总结</div>
+          <p>
+            同样的 AI 工具，不同人产出质量相差 10 倍，差距不在模型，而在输入与把关。<strong>AI 的产出上限，取决于工程师的输入质量与判断力。</strong>
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: Case Study Part 1 -->
+      <section class="slide slide-case" id="slide-4">
+        <div class="slide-meta">
+          <span class="section-tag case">01 · 实战案例 · CASE STUDY</span>
+          <span class="slide-index">04 / 16</span>
+        </div>
+        <h2>案例一：“加个退款功能”——代码跑通了，却暗藏三处资损漏洞</h2>
+
+        <div class="case-context">
+          <strong>📌 场景背景：</strong>产品提出“订单中心新增用户退款功能”。团队两位同学使用同一款 AI 编程工具完成开发，最终交付质量却天差地别。
+        </div>
+
+        <div class="grid-2">
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 盲目 Accept：测试全绿，语义全错</div>
+            <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">
+              直接把一句话需求丢给 AI：“帮我写一个订单退款接口”。AI 5 分钟写完代码并补了单测，本地全部通过。但提测前人工排查出三个典型<strong>“合理但错误”</strong>的缺陷：
+            </p>
+            <ul class="clean-list danger">
+              <li><strong>无幂等控制</strong>：用户连点两次退款按钮，并发请求会触发两次打款</li>
+              <li><strong>金额精度丢失</strong>：AI 用 <code class="inline">float</code> 计算部分退款金额，出现 0.01 元差错</li>
+              <li><strong>优惠券规则缺失</strong>：满 200 减 40 的订单退其中一件，AI 按商品原价全额退，未按实付比例分摊</li>
+            </ul>
+          </div>
+
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 五大杠杆驱动：一次对齐业务规格</div>
+            <ul class="clean-list success">
+              <li><strong>先定义问题</strong>：把需求拆成可执行规格——支持部分退、优惠券按实付比例分摊、基于 <code class="inline">refund_request_id</code> 幂等、超时 30 分钟自动关闭</li>
+              <li><strong>精准喂上下文</strong>：只提供 <code class="inline">orders/refunds</code> 表结构、分摊计算规则与支付网关退款契约</li>
+              <li><strong>语义级验证</strong>：重点核对金额单位（整数分/Decimal）、退款目标账户与并发锁</li>
+              <li><strong>结合历史做决策</strong>：因缓存曾出过一致性事故，主动拍板退款状态查询必须直连主库校验</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">💡 案例启示</div>
+          <p>
+            单元测试是按预期写的，如果需求规格本身就是模糊的，AI 写出的代码就能“逻辑通顺地出错”。<strong>定义问题与验证业务语义，是工程师最核心的不可替代杠杆。</strong>
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: Docs First -->
+      <section class="slide" id="slide-5">
+        <div class="slide-meta">
+          <span class="section-tag">02 · 工程协作流</span>
+          <span class="slide-index">05 / 16</span>
+        </div>
+        <h2>最佳实践一：先沉淀文档，再开发功能</h2>
+        <p class="lead">
+          需求一来就直接让 AI 改代码，一个月后项目就会变成无人敢动的“黑盒”。<strong>文档不仅是给同事看的，更是给下一个接手项目的 AI 工具看的。</strong>
+        </p>
+
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-step-num">1</div>
+            <div class="flow-step-title">生成设计文档</div>
+            <div class="flow-step-desc">流程、表结构、接口、异常与安全措施</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">2</div>
+            <div class="flow-step-title">人工审查蓝图</div>
+            <div class="flow-step-desc">先审设计有没有坑，再决定写不写代码</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">3</div>
+            <div class="flow-step-title">按文档编码</div>
+            <div class="flow-step-desc">AI 有明确约束，避免发散与临时拼凑</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">4</div>
+            <div class="flow-step-title">验收同步文档</div>
+            <div class="flow-step-desc">回写实际表结构、接口微调与部署注意事项</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">5</div>
+            <div class="flow-step-title">跨工具无缝接手</div>
+            <div class="flow-step-desc">切换 Claude Code / Cursor / Codex 零重构成本</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <div class="card-header">📁 推荐仓库目录规范</div>
+            <ul class="clean-list">
+              <li>根目录建立 <code class="inline">docs/</code>，按业务模块维护：<code class="inline">auth.md</code>、<code class="inline">payment.md</code>、<code class="inline">upload.md</code></li>
+              <li>文档必含五要素：<strong>核心流程、表结构、接口定义、异常处理（超时/幂等）、安全措施</strong></li>
+              <li>功能上线前，由 AI 自动同步实际实现与已知待优化点，防止文档与代码漂移</li>
+            </ul>
+          </div>
+
+          <div class="code-block" style="margin:0;">
+            <div class="code-header">
+              <span>CLAUDE.md / 团队 AI 规范模板</span>
+              <button class="copy-btn" onclick="copyCode(this)">复制模板</button>
+            </div>
+            <pre>## 模块文档映射规则
+- 修改登录/权限前，必须先阅读 docs/auth.md
+- 修改支付/订单前，必须先阅读 docs/payment.md
+- 修改文件上传前，必须先阅读 docs/upload.md
+
+## 开发流程约束
+1. 新功能先更新对应 docs/*.md，经人工确认后再写代码
+2. 开发完成后，同步更新实际表结构、接口参数与已知限制</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: Small Steps & Negative Constraints -->
+      <section class="slide" id="slide-6">
+        <div class="slide-meta">
+          <span class="section-tag">02 · 工程协作流</span>
+          <span class="slide-index">06 / 16</span>
+        </div>
+        <h2>最佳实践二：小步闭环 + 明确告诉 AI “不能做什么”</h2>
+        <p class="lead">
+          不要让 AI 在超大上下文里一口气完成整个系统。<strong>AI 可以高效实现单个模块，但架构拆分与改动边界必须由工程师掌控。</strong>
+        </p>
+
+        <div class="grid-2">
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 反模式：一把梭哈 + 只给模糊目标</div>
+            <ul class="clean-list danger">
+              <li>“帮我做一个带登录、文章、评论、上传、搜索、后台和部署的完整系统”</li>
+              <li>结果：权限边界混乱、错误处理随意、表结构临时拼凑、本地与线上配置耦合</li>
+              <li>只说“帮我修好登录问题”：AI 为了完成目标，容易顺手改掉不相关的中间件或表结构，导致<strong>改动范围失控</strong></li>
+            </ul>
+          </div>
+
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 最佳实践：模块闭环 + 目标与边界并行</div>
+            <ul class="clean-list success">
+              <li>按业务链路拆成独立闭环：<strong>登录认证 → 核心 CRUD → 评论交互 → 上传搜索 → 部署配置</strong></li>
+              <li>每个闭环跑通并提交后，再开启下一个任务</li>
+              <li>下发任务明确四要素：<strong>只改哪些文件、不动哪些模块、如何验证完成、失败怎么回退</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>高质量任务指令模板（目标 + 负向约束）</span>
+            <button class="copy-btn" onclick="copyCode(this)">复制模板</button>
+          </div>
+          <pre>【目标】修复登录接口在 Token 过期时未返回 401 状态码的问题。
+【上下文】参考 docs/auth.md 与 src/middleware/auth.ts。
+【严禁操作（边界约束）】
+1. 只允许修改 src/middleware/auth.ts 及对应单元测试文件；
+2. 不要修改数据库表结构，不要改动其他无关路由；
+3. 不要触碰生产环境配置与上传目录；
+4. 先给出修改计划与影响评估，待我确认后再修改代码。</pre>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: Git Safety Rope -->
+      <section class="slide" id="slide-7">
+        <div class="slide-meta">
+          <span class="section-tag">02 · 工程协作流</span>
+          <span class="slide-index">07 / 16</span>
+        </div>
+        <h2>最佳实践三：Git 不是形式主义，是 AI 协作的安全绳</h2>
+        <p class="lead">
+          没有干净的 Git 提交点，就绝不要让 AI 对项目进行大规模改动。一旦 AI 连续改坏多个文件又没有恢复点，它只能在混乱的代码上继续猜，越修越崩。
+        </p>
+
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-step-num">1</div>
+            <div class="flow-step-title">改前看状态</div>
+            <div class="flow-step-desc">执行 <code class="inline">git status</code> 确保工作区干净</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">2</div>
+            <div class="flow-step-title">禁止叠需求</div>
+            <div class="flow-step-desc">不在未提交的脏改动上继续追加新需求</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">3</div>
+            <div class="flow-step-title">改后看 Diff</div>
+            <div class="flow-step-desc">用 <code class="inline">git diff</code> 逐项确认 AI 动了什么</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">4</div>
+            <div class="flow-step-title">验证再提交</div>
+            <div class="flow-step-desc">单测/主流程验证通过立即小步 Commit</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-step-num">5</div>
+            <div class="flow-step-title">跑偏即回退</div>
+            <div class="flow-step-desc">方向不对果断 reset，绝不在烂摊子上硬扛</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">⚠️ 常见翻车现场</div>
+            <p style="font-size:14px;color:var(--text-secondary);">
+              连续对 AI 说：“加登录” → “加会员” → “优化页面” → “整理目录”，全程零提交。最后服务起不来，想回到“半小时前能跑的版本”，发现已经无路可退。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-header">🛡️ 团队铁律</div>
+            <p style="font-size:14px;color:var(--text-secondary);">
+              每个独立小功能对应一个清晰可回滚的 Commit；做较大重构前单独切出 Feature/Refactor 分支。<strong>能让 AI 放开加速的前提，是你随时按得住刹车。</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: Case Study Part 2 -->
+      <section class="slide slide-case" id="slide-8">
+        <div class="slide-meta">
+          <span class="section-tag case">02 · 实战案例 · CASE STUDY</span>
+          <span class="slide-index">08 / 16</span>
+        </div>
+        <h2>案例二：支付模块从“越修越崩”到小步闭环可控交付</h2>
+
+        <div class="case-context">
+          <strong>📌 场景背景：</strong>需在存量业务系统中新增完整支付链路（下单、调起支付、异步回调、查单与状态更新），涉及 3 张核心表及前后端联调。
+        </div>
+
+        <div class="grid-2">
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 第一次尝试：裸奔开发，彻底失控</div>
+            <ul class="clean-list danger">
+              <li>本地还有十几个未提交改动，直接让 AI“一口气把支付前后端、表结构和回调全做完”</li>
+              <li>AI 一次改动了 <strong>22 个文件</strong>，为了“让接口跑通”还顺手改了全局登录拦截器</li>
+              <li>回调签名验签报错后继续贴日志让 AI 猜着修，第 4 轮连原有登录都挂了</li>
+              <li>全程零 Commit，无法回到“改动前能跑的状态”，最终被迫人工逐文件排查恢复</li>
+            </ul>
+          </div>
+
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 按协作流重构：4 步稳健交付</div>
+            <ul class="clean-list success">
+              <li><strong>① 文档先行</strong>：先生成 <code class="inline">docs/payment.md</code>（时序、表设计、签名验签、幂等），评审提前拦下 2 处状态机漏洞</li>
+              <li><strong>② 小步拆解</strong>：切分为 3 个独立闭环：<code class="inline">建表+下单</code> → <code class="inline">回调+幂等</code> → <code class="inline">前端调起+查单</code></li>
+              <li><strong>③ 负向约束</strong>：明确限定“只允许改动 <code class="inline">src/payment/</code>，严禁触碰 <code class="inline">auth</code> 中间件与存量表”</li>
+              <li><strong>④ Git 安全绳</strong>：每步 <code class="inline">git diff</code> 核对无多余改动后立刻 Commit；完成后同步更新 <code class="inline">docs/payment.md</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout emerald">
+          <div class="callout-title">💡 案例启示</div>
+          <p>
+            前期多花 10 分钟写设计文档、划定修改边界、坚持小步提交，能直接避免后期 3 小时的雪崩式返工，也让后续切换同事或切换 AI 工具无缝衔接。
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: Data Isolation, Backup & High-Risk DB -->
+      <section class="slide" id="slide-9">
+        <div class="slide-meta">
+          <span class="section-tag">03 · 安全与稳定性</span>
+          <span class="slide-index">09 / 16</span>
+        </div>
+        <h2>最佳实践四：代码与数据隔离，数据库操作默认高危</h2>
+        <p class="lead">
+          代码没了可以从 Git 找回；<strong>数据没了，很多时候是真没了</strong>。数据库不是代码的一部分，而是核心线上资产，不能让 AI 像改前端组件一样随意操作。
+        </p>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <span class="pill pill-blue">目录与资产隔离</span>
+            <h3 style="margin-top:8px;">严禁数据混进代码仓</h3>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li>代码仓只放源码、配置模板（<code class="inline">.env.example</code>）、迁移脚本</li>
+              <li>DB 文件、上传文件、日志放独立数据挂载目录，防止 AI “清理无用文件/重新初始化”时误删</li>
+              <li><code class="inline">.gitignore</code> 明确排除真实数据与 <code class="inline">.env</code></li>
+            </ul>
+          </div>
+
+          <div class="card-white">
+            <span class="pill pill-emerald">备份前置设计</span>
+            <h3 style="margin-top:8px;">设计初期就规划恢复</h3>
+            <ul class="clean-list success" style="margin-top:8px;">
+              <li>先问三题：<strong>什么不能丢？从哪恢复？恢复要多久？</strong></li>
+              <li>定时自动备份 + 高危变更前手动快照</li>
+              <li>迁移脚本自带回滚方案，上传文件独立对象存储</li>
+              <li>生产配置不随代码发布覆盖</li>
+            </ul>
+          </div>
+
+          <div class="card-danger">
+            <span class="pill pill-rose">高危操作红线</span>
+            <h3 style="margin-top:8px;">DB 变更先审脚本再执行</h3>
+            <ul class="clean-list danger" style="margin-top:8px;">
+              <li>建/删表、改字段、清洗、导入导出、初始化均属高危</li>
+              <li>动手前必核：<strong>有备份吗？能回滚吗？是测试还是生产？</strong></li>
+              <li>禁用“帮我重置数据库”等模糊指令；<strong>只让 AI 出脚本与风险说明，人工确认后执行</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout emerald">
+          <div class="callout-title">⚓ 工程成熟度的分水岭</div>
+          <p>
+            备份不是怕写错代码，而是承认线上迟早会出错。成熟团队和新手的区别，不是永不犯错，而是<strong>出错之后有确定、快速的恢复路径</strong>。
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Env Diff & Compliance -->
+      <section class="slide" id="slide-10">
+        <div class="slide-meta">
+          <span class="section-tag">03 · 安全与稳定性</span>
+          <span class="slide-index">10 / 16</span>
+        </div>
+        <h2>最佳实践五：显式核对环境差异 &amp; 严守代码安全红线</h2>
+        <p class="lead">
+          大量线上事故并非代码逻辑出错，而是<strong>环境假设错误</strong>——AI 只看得到本地项目，不把线上差异写给它，它就只能按本地逻辑猜。同时，企业研发必须守住代码合规防线。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>核对项</th>
+                <th>本地开发环境</th>
+                <th>线上生产环境</th>
+                <th>常见隐患</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>代码与数据目录</strong></td>
+                <td>项目根目录 / <code class="inline">./data</code></td>
+                <td><code class="inline">/var/www/xxx</code> + 独立挂载卷</td>
+                <td>相对路径写死，发布覆盖数据目录</td>
+              </tr>
+              <tr>
+                <td><strong>配置来源</strong></td>
+                <td>本地 <code class="inline">.env</code> 文件</td>
+                <td>环境变量 / 配置中心 / KMS</td>
+                <td>把本地密钥或测试配置带到线上</td>
+              </tr>
+              <tr>
+                <td><strong>数据库与文件存储</strong></td>
+                <td>本地实例 / 本地目录</td>
+                <td>独立生产集群 / 对象存储（OSS/S3）</td>
+                <td>单机磁盘写满或重启丢文件</td>
+              </tr>
+              <tr>
+                <td><strong>运行用户与回滚</strong></td>
+                <td>当前用户 / Git 回退</td>
+                <td>专用服务用户 / 发布回滚 + 数据恢复</td>
+                <td>权限不足无法写目录，回滚缺数据方案</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">🔒 团队 AI 代码合规四道防线</div>
+          <div class="grid-2" style="margin:8px 0 0;">
+            <ul class="clean-list">
+              <li><strong>项目分级管控</strong>：核心算法、密钥管理、高敏交易策略禁止接入外部 AI 工具</li>
+              <li><strong>统一企业版工具</strong>：非敏感项目使用带数据隔离与不训练协议的企业版，严禁个人版处理公司代码</li>
+            </ul>
+            <ul class="clean-list">
+              <li><strong>配置忽略清单</strong>：仓库标配 <code class="inline">.gitignore</code> 与 <code class="inline">.claudeignore</code>，防止工具自动读取密钥和敏感目录</li>
+              <li><strong>写入研发规范</strong>：明确“哪些能用、哪些禁用”，新人入职即对齐安全边界</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: Review & Incident Fallback -->
+      <section class="slide" id="slide-11">
+        <div class="slide-meta">
+          <span class="section-tag">03 · 安全与稳定性</span>
+          <span class="slide-index">11 / 16</span>
+        </div>
+        <h2>最佳实践六：AI 代码审查重点与线上故障终极兜底</h2>
+        <p class="lead">
+          AI 代码必须与人工代码走同等严格的治理体系：<strong>明确归属、三维度审查、追踪质量指标</strong>。更关键的是，当 AI 修不好自己写的代码时，工程师必须兜得住。
+        </p>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <div class="card-header">🔍 AI 代码 Review 三大必查项</div>
+            <ul class="clean-list">
+              <li><strong>业务语义（最高优）</strong>：专门抓“逻辑通顺、测试全绿，但语义错位”的代码（如金额精度、退款对象、幂等键、状态流转）</li>
+              <li><strong>安全风险</strong>：输入校验、越权检查、SQL/命令注入、敏感字段脱敏</li>
+              <li><strong>工程质量</strong>：N+1 查询、资源释放、异常处理完整性、是否符合团队规范</li>
+            </ul>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);font-size:13px;color:var(--text-muted);">
+              团队治理闭环：<strong>代码归属</strong>（谁 Accept 谁负责）→ <strong>同等 Review</strong> → <strong>追踪 AI 代码 Bug/漏洞率</strong> → <strong>数据驱动调优策略</strong>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <div class="card-header">🚨 线上故障处置与兜底机制</div>
+            <ul class="clean-list amber">
+              <li><strong>第一步 · 先止血</strong>：不管是不是 AI 写的、AI 能不能修，第一时间回滚或降级，恢复线上服务</li>
+              <li><strong>第二步 · 独立定因</strong>：不依赖 AI 盲猜，直接看监控、日志与链路追踪定位根因（日常 Review 读懂了逻辑，排障才能快）</li>
+              <li><strong>第三步 · 修复与补流程</strong>：自主修复走标准发布；复盘<strong>为什么 Review 没拦住</strong>，补单测、补规则、调整 AI 适用边界</li>
+            </ul>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);font-size:13px;color:var(--rose);font-weight:700;">
+              底线原则：AI 修不了的时候，我们必须能自己接手修。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: Case Study Part 3 -->
+      <section class="slide slide-case" id="slide-12">
+        <div class="slide-meta">
+          <span class="section-tag case">03 · 实战案例 · CASE STUDY</span>
+          <span class="slide-index">12 / 16</span>
+        </div>
+        <h2>案例三：一次“目录清理 + 环境差异”引发的发版准事故复盘</h2>
+
+        <div class="case-context">
+          <strong>📌 场景背景：</strong>内部运营后台借助 AI 快速开发完毕，本地联调一切正常，在准备首次发布上线的预发演练中，连续暴露出三个典型高危隐患。
+        </div>
+
+        <div class="grid-2">
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 连环踩坑：本地丝滑，发版连炸</div>
+            <ul class="clean-list danger">
+              <li><strong>数据混在代码里被误删</strong>：前期把 SQLite 和上传附件直接放在 <code class="inline">./data</code>、<code class="inline">./uploads</code>；上线前让 AI“清理冗余临时文件”，AI 把 <code class="inline">uploads/</code> 当作构建缓存清空</li>
+              <li><strong>环境假设错位</strong>：代码默认读本地 <code class="inline">.env</code> 与相对路径；部署到 <code class="inline">/var/www/app</code>（<code class="inline">www-data</code> 用户）后因目录无写权限直接启动失败</li>
+              <li><strong>高危指令险些落库</strong>：排查表字段不一致时，AI 直接给出了带 <code class="inline">DROP TABLE</code> 的“一键重置脚本”，若未经审核在生产执行将造成历史数据全灭</li>
+            </ul>
+          </div>
+
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 整改与安全防线落地</div>
+            <ul class="clean-list success">
+              <li><strong>代码与资产彻底剥离</strong>：代码仓只留源码、<code class="inline">.env.example</code> 与迁移脚本；DB 与附件迁入独立挂载卷/对象存储，配置每日定时备份</li>
+              <li><strong>发版前显式喂环境表</strong>：将线上路径、运行用户、环境变量来源与存储方式列成清单提供给 AI，再生成部署配置</li>
+              <li><strong>DB 变更双审 + 合规隔离</strong>：AI 仅输出 SQL 迁移与回滚脚本，人工核对后执行；补齐 <code class="inline">.claudeignore</code> 屏蔽线上凭证，并完成一键回滚演练</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout amber">
+          <div class="callout-title">💡 案例启示</div>
+          <p>
+            线上事故往往不是业务代码写错了，而是<strong>数据边界不清、环境假设未对齐、高危操作缺人工闸门</strong>。把这三条安全线建在发版之前，才能真正兜住稳定性。
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: Token Cost Control -->
+      <section class="slide" id="slide-13">
+        <div class="slide-meta">
+          <span class="section-tag">04 · 成本与落地</span>
+          <span class="slide-index">13 / 16</span>
+        </div>
+        <h2>最佳实践七：Token 成本控制的五大实战策略</h2>
+        <p class="lead">
+          一次深度 Agent 交互可能消耗 5 万～20 万 Token。团队规模化使用 AI 编程，必须在<strong>产出质量</strong>与<strong>算力成本</strong>之间找到最优平衡点。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>优化策略</th>
+                <th>核心实操方法</th>
+                <th>预期收益</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 模型路由</strong></td>
+                <td>代码补全/简单改/文档用<strong>小模型</strong>；函数实现/修 Bug 用<strong>中模型</strong>；架构设计/复杂重构/深度审查用<strong>大模型</strong></td>
+                <td><span class="pill pill-emerald">整体成本降 60%+</span><br /><span style="font-size:12px;color:var(--text-muted);">大模型输出单价约小模型 20 倍，70% 任务无需顶配</span></td>
+              </tr>
+              <tr>
+                <td><strong>2. 精准上下文</strong></td>
+                <td>只喂相关模块代码与接口定义，用摘要替代大文件全文，按需加载，长对话及时开新会话</td>
+                <td><span class="pill pill-emerald">消耗降 3～5 倍</span><br /><span style="font-size:12px;color:var(--text-muted);">无关代码越少，模型注意力越集中，质量反而更高</span></td>
+              </tr>
+              <tr>
+                <td><strong>3. 一次性 Prompt</strong></td>
+                <td>首次说清目标、约束、相关表/接口，并给具体输入输出示例，避免多轮返工</td>
+                <td><span class="pill pill-emerald">往返降 3～4 倍</span><br /><span style="font-size:12px;color:var(--text-muted);">1 次精确（~500 Token）vs 4 轮模糊（~12,000 Token）</span></td>
+              </tr>
+              <tr>
+                <td><strong>4. 缓存与模板</strong></td>
+                <td>利用 API 原生 Prompt Caching（相同前缀高命中）；沉淀团队 CRUD/校验模板，AI 只填差异部分；同类任务复用会话</td>
+                <td><span class="pill pill-emerald">消耗降 50%+</span><br /><span style="font-size:12px;color:var(--text-muted);">拒绝每次从零生成样板代码</span></td>
+              </tr>
+              <tr>
+                <td><strong>5. 任务 ROI 评估</strong></td>
+                <td>对比“自己写的时间”与“AI 交互 + Review + Token 成本”，不划算的任务直接手写</td>
+                <td><span class="pill pill-blue">人效与成本双优</span><br /><span style="font-size:12px;color:var(--text-muted);">避免 10 秒手工活变成 3 分钟高消耗交互</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-item">
+            <div class="metric-top">
+              <strong>典型降本效果：精准 Prompt vs 多轮模糊拉扯</strong>
+              <span style="font-family:var(--font-mono);color:var(--emerald);font-weight:700;">Token 差距最高达 24x</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar-fill emerald" style="width: 92%;"></div>
+            </div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-top">
+              <strong>分层模型路由：70% 日常编码下沉轻量/中等模型</strong>
+              <span style="font-family:var(--font-mono);color:var(--brand);font-weight:700;">综合账单降低 60%+</span>
+            </div>
+            <div class="metric-bar-bg">
+              <div class="metric-bar-fill" style="width: 65%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: Task ROI -->
+      <section class="slide" id="slide-14">
+        <div class="slide-meta">
+          <span class="section-tag">04 · 成本与落地</span>
+          <span class="slide-index">14 / 16</span>
+        </div>
+        <h2>任务 ROI 评估：什么时候交给 AI，什么时候自己动手？</h2>
+        <p class="lead">
+          判断标准不是“AI 能不能做”，而是两个维度：<strong>① 这段代码出 Bug 的代价有多大</strong>；<strong>② 让 AI 写和手写哪个综合成本更低</strong>。
+        </p>
+
+        <div class="grid-2">
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 高 ROI：优先交给 AI 加速</div>
+            <ul class="clean-list success">
+              <li>重复性高、模式固定的代码（CRUD、DTO/Schema 映射、表单校验、单测脚手架）</li>
+              <li>思路已完全明确，但手写代码量大的实现</li>
+              <li>需要快速探索多种技术方案或原型对比</li>
+              <li>不熟悉的语言、框架或第三方 SDK 的上手代码</li>
+            </ul>
+          </div>
+
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 低 ROI / 高风险：自己写更快更稳</div>
+            <ul class="clean-list danger">
+              <li>改一行配置或加一行判空就能解决的微小修改</li>
+              <li>自己极度熟悉的核心代码区，手写比写 Prompt 解释更快</li>
+              <li>强依赖隐性业务背景与历史包袱的核心决策逻辑</li>
+              <li>团队已有现成精确模板，复制微调比 AI 生成更省心</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout amber">
+          <div class="callout-title">⏱️ 真实研发反例：10 秒的手工活，别变成 3 分钟的昂贵交互</div>
+          <p>
+            线上报 <code class="inline">NullPointerException</code>，看日志已定位到 <code class="inline">OrderService.java:127</code> 的 <code class="inline">user.getAddress()</code> 未判空。<br />
+            <strong>自己改</strong>：加一行空值判断，<strong>10 秒完成，0 Token</strong>。<br />
+            <strong>甩给 AI</strong>：粘贴报错 → AI 读文件 → 扫上下文 → 生成补丁 → 自检 → 人工 Review 有没有误改其他行 → <strong>耗时 3 分钟，消耗数万 Token</strong>。
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: Case Study Part 4 -->
+      <section class="slide slide-case" id="slide-15">
+        <div class="slide-meta">
+          <span class="section-tag case">04 · 实战案例 · CASE STUDY</span>
+          <span class="slide-index">15 / 16</span>
+        </div>
+        <h2>案例四：订单导出模块重构，如何把 Token 账单砍掉 86%？</h2>
+
+        <div class="case-context">
+          <strong>📌 场景背景：</strong>迭代任务包含三项子工作：① 为订单导出接口新增 4 个财务字段并做格式化；② 补齐 12 个单元测试；③ 顺手修改一个已定位的超时配置阈值（1 行改动）。
+        </div>
+
+        <div class="case-metrics">
+          <div class="case-metric-box">
+            <div class="case-metric-val">380K → 52K</div>
+            <div class="case-metric-label">单任务 Token 总消耗（下降 86%）</div>
+          </div>
+          <div class="case-metric-box">
+            <div class="case-metric-val">42m → 14m</div>
+            <div class="case-metric-label">端到端交付耗时（提速 3 倍）</div>
+          </div>
+          <div class="case-metric-box">
+            <div class="case-metric-val">5 轮 → 1 轮</div>
+            <div class="case-metric-label">返工交互次数（一次过 Review）</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-danger">
+            <div class="card-header" style="color:var(--rose);">✕ 粗放用法：全仓喂给顶配模型</div>
+            <ul class="clean-list danger">
+              <li>直接打开整个代码仓库上下文，全程使用最贵的顶配大模型</li>
+              <li>只说“帮我给订单导出加上财务字段并补测试”，字段名、精度格式没写清，来回返工 5 轮</li>
+              <li>把 1 行超时配置改动也交给 AI 扫仓库定位，白白消耗数万 Token</li>
+            </ul>
+          </div>
+
+          <div class="card-success">
+            <div class="card-header" style="color:var(--emerald);">✓ 精细化组合策略：质量与成本双赢</div>
+            <ul class="clean-list success">
+              <li><strong>任务 ROI 分流</strong>：1 行超时阈值修改直接手改（10 秒，0 Token）</li>
+              <li><strong>上下文裁剪 + 一次性 Prompt</strong>：只挂载 <code class="inline">OrderExportService</code> 与表/DTO 摘要，首轮给清字段映射示例与精度要求，用<strong>中模型</strong>一次写对</li>
+              <li><strong>模型路由 + 模板复用</strong>：12 个单测套用团队单测模板 + Prompt Caching，下沉<strong>小模型</strong>批量生成</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: Actionable Checklist & Closing -->
+      <section class="slide" id="slide-16">
+        <div class="slide-meta">
+          <span class="section-tag">04 · 成本与落地</span>
+          <span class="slide-index">16 / 16</span>
+        </div>
+        <h2>团队落地 Checklist &amp; 核心原则总结</h2>
+        <p class="lead">
+          以下清单可直接纳入日常开发流程（点击条目可勾选自查），帮助团队把最佳实践真正固化为工程习惯。
+        </p>
+
+        <div class="checklist-grid">
+          <div class="checklist-card">
+            <div class="card-header">📋 1. 开发准备阶段</div>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已将模糊需求拆解为清晰规格（边界、幂等、异常）</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已先生成/更新 <code class="inline">docs/</code> 模块设计文档并完成人工审查</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已评估任务 ROI，确认交给 AI 比手写更高效安全</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已确认项目不涉及敏感禁区，且配置 <code class="inline">.claudeignore</code></span></label>
+          </div>
+
+          <div class="checklist-card">
+            <div class="card-header">⚙️ 2. AI 协作编码阶段</div>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span><code class="inline">git status</code> 工作区干净，已切分小步任务闭环</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>Prompt 同时写明“目标”与“严禁改动的边界”</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>仅提供相关模块上下文，并匹配合适档位的模型</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>涉及 DB 变更仅生成脚本与风险说明，不让 AI 直接执行</span></label>
+          </div>
+
+          <div class="checklist-card">
+            <div class="card-header">🔍 3. 验收与 Review 阶段</div>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>逐项检查 <code class="inline">git diff</code>，无无关文件改动</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>完成业务语义、安全风险、边界与回归验证</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已同步更新模块文档，并完成小步 Git 提交</span></label>
+          </div>
+
+          <div class="checklist-card">
+            <div class="card-header">🚀 4. 上线与运维保障</div>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>代码、数据、上传文件、生产配置严格隔离</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>已核对本地与线上环境差异（路径、用户、变量、存储）</span></label>
+            <label class="check-item"><input type="checkbox" onchange="toggleCheck(this)" /><span>数据已备份，具备明确的代码回滚与数据恢复方案</span></label>
+          </div>
+        </div>
+
+        <div class="rope-grid">
+          <div class="rope-card">
+            <div class="rope-label">CODE RECOVERY</div>
+            <div class="rope-main">Git 小步提交</div>
+            <div class="rope-sub">是代码的恢复点，随时可退</div>
+          </div>
+          <div class="rope-card">
+            <div class="rope-label">DATA RECOVERY</div>
+            <div class="rope-main">隔离与前置备份</div>
+            <div class="rope-sub">是数据的恢复点，守住线上资产</div>
+          </div>
+          <div class="rope-card">
+            <div class="rope-label">COMPLEXITY BOUNDARY</div>
+            <div class="rope-main">模块拆解与文档</div>
+            <div class="rope-sub">是复杂度的边界，拒绝黑盒与失控</div>
+          </div>
+          <div class="rope-card">
+            <div class="rope-label">PRODUCTION SAFETY</div>
+            <div class="rope-main">环境核对与兜底</div>
+            <div class="rope-sub">是上线的安全线，出事能接得住</div>
+          </div>
+        </div>
+
+        <div class="callout" style="text-align:center;border-left:none;border-top:3px solid var(--brand);margin-bottom:0;">
+          <p style="font-size:16px;font-weight:700;color:var(--text-primary);">
+            先把安全绳系好，再让 AI 加速。我们的竞争力不是比 AI 写得快，而是让 AI 写得稳、写得对、写得值。
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Presentation Controls -->
+  <div class="deck-controls" id="deckControls">
+    <button class="deck-btn" id="prevBtn" onclick="prevSlide()">← 上一页</button>
+    <span class="deck-counter" id="deckCounter">01 / 16</span>
+    <button class="deck-btn" id="nextBtn" onclick="nextSlide()">下一页 →</button>
+    <button class="deck-btn" style="background:rgba(239,68,68,0.28);color:#fecaca;" onclick="exitPresentation()">退出 (Esc)</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const navLinks = Array.from(document.querySelectorAll('.nav-item a'));
+    const deckCounter = document.getElementById('deckCounter');
+    const deckProgressFill = document.getElementById('deckProgressFill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const sidebar = document.getElementById('sidebar');
+
+    let currentSlide = 0;
+    let isPresenting = false;
+
+    function updateSlideView() {
+      slides.forEach((s, idx) => {
+        s.classList.toggle('active-slide', idx === currentSlide);
+      });
+      navLinks.forEach((link, idx) => {
+        link.classList.toggle('active', idx === currentSlide);
+      });
+      const num = String(currentSlide + 1).padStart(2, '0');
+      const total = String(slides.length).padStart(2, '0');
+      deckCounter.textContent = `${num} / ${total}`;
+      deckProgressFill.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+      if (isPresenting && slides[currentSlide]) {
+        slides[currentSlide].scrollTop = 0;
+      }
+    }
+
+    function enterPresentation(startIdx) {
+      if (typeof startIdx === 'number') {
+        currentSlide = startIdx;
+      }
+      isPresenting = true;
+      document.body.classList.add('presentation-mode');
+      sidebar.classList.remove('open');
+      updateSlideView();
+    }
+
+    function exitPresentation() {
+      isPresenting = false;
+      document.body.classList.remove('presentation-mode');
+      if (slides[currentSlide]) {
+        slides[currentSlide].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlideView();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < slides.length - 1) {
+        currentSlide++;
+        updateSlideView();
+      }
+    }
+
+    function toggleMobileNav() {
+      sidebar.classList.toggle('open');
+    }
+
+    function toggleCheck(checkbox) {
+      checkbox.parentElement.classList.toggle('checked', checkbox.checked);
+    }
+
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block').querySelector('pre');
+      navigator.clipboard.writeText(pre.textContent).then(() => {
+        const original = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => { btn.textContent = original; }, 1600);
+      });
+    }
+
+    // Sidebar click handling
+    navLinks.forEach((link, idx) => {
+      link.addEventListener('click', () => {
+        currentSlide = idx;
+        updateSlideView();
+        sidebar.classList.remove('open');
+      });
+    });
+
+    // Scroll spy in reading mode
+    const observer = new IntersectionObserver((entries) => {
+      if (isPresenting) return;
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const idx = slides.indexOf(entry.target);
+          if (idx !== -1) {
+            currentSlide = idx;
+            navLinks.forEach((link, i) => link.classList.toggle('active', i === idx));
+          }
+        }
+      });
+    }, { rootMargin: '-20% 0px -60% 0px', threshold: 0.1 });
+
+    slides.forEach((slide) => observer.observe(slide));
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'p' || e.key === 'P') {
+        isPresenting ? exitPresentation() : enterPresentation();
+      } else if (e.key === 'Escape' && isPresenting) {
+        exitPresentation();
+      } else if (isPresenting && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown')) {
+        e.preventDefault();
+        nextSlide();
+      } else if (isPresenting && (e.key === 'ArrowLeft' || e.key === 'PageUp')) {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    updateSlideView();
+  </script>
+</body>
+</html>
